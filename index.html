@@ -1852,6 +1852,9 @@ body {
     api('/api/anon', { deviceId: deviceId }).then(function (r) {
       if (r.err || !r.state) return; // 后端不可用，退回单机演示
       serverOk = true;
+      // anon 成功后补发 identify：首次打开时 WS 可能先连上，identify 时用户还没创建（_uid=null），
+      // 导致 join/rejoin 身份匹配失败（房间 slot 的 uid 记成 null）。补一次让 _uid 正确。
+      if (netOk) wsSend({ type: 'identify', deviceId: deviceId, avatar: myAvatarId });
       const s = r.state;
       myUploadKey = s.uploadKey; localStorage.setItem('sleepking_uploadKey', myUploadKey);
       const ukt = document.getElementById('uploadKeyText');

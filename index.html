@@ -1861,6 +1861,9 @@ body {
       if (ukt) ukt.textContent = myUploadKey;
       state.coins = s.coins;
       state.zeroCount = s.zeroCount || 0;
+      if (Array.isArray(s.owned)) state.owned = s.owned;
+      if (Array.isArray(s.config)) state.currentConfig = s.config;
+      renderHome();
       const now = new Date();
       const monday = new Date(now); monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
       const pad = function (n) { return String(n).padStart(2, '0'); };
@@ -3208,6 +3211,11 @@ body {
     updateCoins();
     renderHome();
     renderShop();
+    // 落盘：通知服务端扣币 + 存装扮（离线单机则退回本地演示，余额不变）
+    api('/api/shop/buy', { charge: charge, owned: state.owned, config: state.currentConfig }).then(function (r) {
+      if (r && r.coins != null) { state.coins = r.coins; updateCoins(); }
+      else if (r && r.err) showToast(r.err);
+    });
   });
 
   initBackend();

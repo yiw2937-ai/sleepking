@@ -2702,13 +2702,18 @@ body {
       applyPeer(m.peer);
       renderDuelEntry();
       setChatHead('duel');
-      messages = buildMessages();
-      // 等待期间就下过战书的话：把卡补回来，并重发一次（那时房间没人，消息丢了）
-      if (state.iChallenged) {
-        ensureDuelCard();
-        wsSend({ type: 'challenge', data: { myHours: state.myHours, myCost: state.myCost } });
+      if (m.rejoin) {
+        // 对方重连回房：保留现有聊天记录，只刷新对手信息（别清历史、别重发战书）
+        render();
+      } else {
+        // 首次加入：清掉等待屏；等待期间就下过战书的话，把卡补回来并重发一次（那时房间没人）
+        messages = buildMessages();
+        if (state.iChallenged) {
+          ensureDuelCard();
+          wsSend({ type: 'challenge', data: { myHours: state.myHours, myCost: state.myCost } });
+        }
+        render();
       }
-      render();
     } else if (m.type === 'peer-left') {
       if (m.left) {
         // 对方主动退出房间：清掉对手
